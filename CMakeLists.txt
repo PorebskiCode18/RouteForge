@@ -1,11 +1,12 @@
+
 cmake_minimum_required(VERSION 3.24)
 
-project(we_can_rebuild_them)
+project(RouteForge)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-Include(FetchContent)
+include(FetchContent)
 
 FetchContent_Declare(
   Catch2
@@ -15,7 +16,28 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(factorial_test tests/factorial_test.cpp src/factorial.cpp)
-add_executable(main main.cpp src/factorial.cpp)
+add_executable(main
+    main.cpp
+    src/network/Router.cpp
+    src/network/Link.cpp
+    src/network/Network.cpp
+    src/network/TopologyLoader.cpp
+    src/routing/RoutingTable.cpp
+    src/routing/RoutingEngine.cpp
+)
 
-target_link_libraries(factorial_test PRIVATE Catch2::Catch2WithMain)
+target_include_directories(main PRIVATE include)
+
+add_executable(routeforge_test
+    tests/routeforge_test.cpp
+    src/network/Router.cpp
+    src/network/Link.cpp
+    src/network/Network.cpp
+    src/network/TopologyLoader.cpp
+    src/routing/RoutingTable.cpp
+    src/routing/RoutingEngine.cpp
+)
+
+target_include_directories(routeforge_test PRIVATE include)
+
+target_link_libraries(routeforge_test PRIVATE Catch2::Catch2WithMain)
