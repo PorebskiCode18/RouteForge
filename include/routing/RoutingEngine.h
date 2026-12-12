@@ -17,9 +17,12 @@ public:
         Network& network
     );
 
+    void calculateAllRoutes(Network& network);
+
     std::vector<Router*> getShortestPath(
         Router* source,
         Router* destination,
         Network& network
     );
+    
 };

@@ -19,20 +19,69 @@ void displayMenu() {
     cout << "3. Calculate Shortest Path\n";
     cout << "4. View Routing Table\n";
     cout << "5. Network Statistics\n";
-    cout << "6. Exit\n";
+    cout << "6. Calculate All Routes\n";
+    cout << "7. Deactivate Link\n";
+    cout << "8. Activate Link\n";
+    cout << "9. Exit\n";
     cout << "====================================\n";
     cout << "Enter command: ";
 }
 
+// void displayNetwork(const Network& network) {
+//     cout << "\nRouters:\n";
+
+//     for (const auto& router : network.getRouters()) {
+//         cout << router->getName()
+//              << " (ID: " << router->getID() << ")\n";
+//     }
+
+//     cout << "\nLinks:\n";
+
+//     for (const auto& link : network.getLinks()) {
+//         cout << "Link " << link->getID()
+//              << " | Cost: " << link->calculateCost()
+//              << " | Active: "
+//              << (link->isAvailable() ? "Yes" : "No")
+//              << '\n';
+//     }
+// }
+
 void displayNetwork(const Network& network) {
-    cout << "\nRouters:\n";
+    cout << "\n========== NETWORK ADJACENCY LIST ==========\n";
 
     for (const auto& router : network.getRouters()) {
         cout << router->getName()
-             << " (ID: " << router->getID() << ")\n";
+             << " (" << router->getID() << ") -> ";
+
+        const auto& connections = router->getConnections();
+
+        if (connections.empty()) {
+            cout << "No connections";
+        }
+
+        bool firstConnection = true;
+
+        for (Link* link : connections) {
+            Router* neighbor = link->getOtherRouter(router.get());
+
+            if (neighbor == nullptr) {
+                continue;
+            }
+
+            if (!firstConnection) {
+                cout << " | ";
+            }
+
+            cout << neighbor->getName()
+                 << " [Link " << link->getID() << "]";
+
+            firstConnection = false;
+        }
+
+        cout << '\n';
     }
 
-    cout << "\nLinks:\n";
+    cout << "=============== LINKS ================\n";
 
     for (const auto& link : network.getLinks()) {
         cout << "Link " << link->getID()
@@ -42,6 +91,7 @@ void displayNetwork(const Network& network) {
              << '\n';
     }
 }
+
 
 void calculatePath(Network& network, RoutingEngine& engine) {
     int sourceID;
@@ -104,10 +154,11 @@ void displayRoutingTable(Network& network, RoutingEngine& engine) {
         return;
     }
 
-    engine.calculateShortestPaths(router, network);
-
-    cout << "\nRouting Table: " << router->getName() << '\n';
-
+    if (router->getRoutingTable().getRoute(routerID) == nullptr) {
+        cout << "\nRouting table is empty. Calculate routes first.\n";
+    }else{
+        cout << "\nRouting Table: " << router->getName() << '\n';
+    }
     router->getRoutingTable().printTable();
 }
 
@@ -207,11 +258,71 @@ int main() {
                     cout << "\nLoad a network first.\n";
                 break;
 
-            case 6:
+            case 9:
                 running = false;
                 cout << "\nShutting down RouteForge...\n";
                 break;
+            case 6:
+                if (networkLoaded){
+                    engine.calculateAllRoutes(network);
+                    cout << "\nAll routes calculated successfully.\n";
+                } else {    
+                    cout << "\nLoad a network first.\n";
+                }    
+                break;
+            case 7:
+                if (networkLoaded) {
+                    int linkID;
+                    cout << "\nEnter Link ID to deactivate: ";
+                    cin >> linkID;
 
+                    Link* linkToDeactivate = nullptr;
+
+                    for (const auto& link : network.getLinks()) {
+                        if (link->getID() == linkID) {
+                            linkToDeactivate = link.get();
+                            break;
+                        }
+                    }
+
+                    if (linkToDeactivate) {
+                        linkToDeactivate->breakLink();
+                        cout << "Link " << linkID
+                             << " deactivated successfully.\n";
+                    } else {
+                        cout << "Invalid Link ID.\n";
+                    }
+                } else {
+                    cout << "\nLoad a network first.\n";
+                }
+                
+                break;
+            case 8:
+                if (networkLoaded) {
+                    int linkID;
+                    cout << "\nEnter Link ID to activate: ";
+                    cin >> linkID;
+
+                    Link* linkToActivate = nullptr;
+
+                    for (const auto& link : network.getLinks()) {
+                        if (link->getID() == linkID) {
+                            linkToActivate = link.get();
+                            break;
+                        }
+                    }
+
+                    if (linkToActivate) {
+                        linkToActivate->restoreLink();
+                        cout << "Link " << linkID
+                             << " activated successfully.\n";
+                    } else {
+                        cout << "Invalid Link ID.\n";
+                    }
+                } else {
+                    cout << "\nLoad a network first.\n";
+                }
+                break;
             default:
                 cout << "\nInvalid command.\n";
                 break;

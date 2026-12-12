@@ -137,6 +137,11 @@ void RoutingEngine::updateRoutes(
 ) {
     calculateShortestPaths(source, network);
 }
+void RoutingEngine::calculateAllRoutes(Network& network) {
+    for (const auto& router : network.getRouters()) {
+        calculateShortestPaths(router.get(), network);
+    }
+}
 
 vector<Router*> RoutingEngine::getShortestPath(
     Router* source,

@@ -99,6 +99,7 @@ Network TopologyLoader::loadFromFile(const string& filename) {
                     routerB,
                     cost
                 );
+                
             }
 
             else {
