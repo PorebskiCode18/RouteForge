@@ -1,5 +1,7 @@
 
 #include "network/Link.h"
+#include "network/Router.h"
+#include "network/Packet.h"
 using namespace std;
 
 Link::Link(int id, Router* a, Router* b, double distance)
@@ -23,6 +25,22 @@ Router* Link::getOtherRouter(Router* router) const {
     }
 
     return nullptr;
+}
+bool Link::transmitPacket(
+    Router* sender,
+    const Packet& packet
+) {
+    if (!isActive || sender == nullptr) {
+        return false;
+    }
+
+    Router* receiver = getOtherRouter(sender);
+
+    if (receiver == nullptr) {
+        return false;
+    }
+
+    return receiver->receivePacket(packet);
 }
 
 double Link::calculateCost() const {

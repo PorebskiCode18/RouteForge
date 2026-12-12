@@ -55,3 +55,8 @@ const vector<unique_ptr<Link>>&
 Network::getLinks() const {
     return links;
 }
+void Network::initializeLocalTopologies() {
+    for (const auto& router : routers) {
+        router->initializeLocalTopology();
+    }
+}

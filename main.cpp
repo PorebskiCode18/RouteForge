@@ -7,6 +7,8 @@
 #include "network/Network.h"
 #include "network/TopologyLoader.h"
 #include "routing/RoutingEngine.h"
+#include "simulation/FailureDetector.h"
+FailureDetector failureDetector;
 
 using namespace std;
 
@@ -22,7 +24,9 @@ void displayMenu() {
     cout << "6. Calculate All Routes\n";
     cout << "7. Deactivate Link\n";
     cout << "8. Activate Link\n";
-    cout << "9. Exit\n";
+    cout << "9. Send Heartbeat Checks\n";
+    cout << "10. View Router Topology Database\n";
+    cout << "15. Exit\n";
     cout << "====================================\n";
     cout << "Enter command: ";
 }
@@ -90,6 +94,51 @@ void displayNetwork(const Network& network) {
              << (link->isAvailable() ? "Yes" : "No")
              << '\n';
     }
+}
+
+void displayTopologyDatabase(const Network& network) {
+    int routerID;
+
+    cout << "\nEnter Router ID: ";
+    cin >> routerID;
+
+    Router* router = network.getRouter(routerID);
+
+    if (router == nullptr) {
+        cout << "Invalid Router ID.\n";
+        return;
+    }
+
+    const auto& database = router->getTopologyDatabase();
+
+    cout << "\n========== LOCAL TOPOLOGY DATABASE ==========\n";
+    cout << "Router: " << router->getName()
+         << " (" << router->getID() << ")\n";
+
+    const auto* links =
+        database.getRouterLinks(routerID);
+
+    if (links == nullptr || links->empty()) {
+        cout << "No topology information available.\n";
+        return;
+    }
+
+    cout << "\nNeighbor\tLink ID\tCost\tStatus\n";
+    cout << "---------------------------------------------\n";
+
+    for (const auto& link : *links) {
+        Router* neighbor = network.getRouter(link.neighborID);
+
+        cout << (neighbor ? neighbor->getName() : "Unknown")
+             << "\t\t"
+             << link.linkID << "\t"
+             << link.cost << "\t"
+             << (link.active ? "Active" : "Inactive")
+             << '\n';
+    }
+
+    cout << "\nTotal known connections: "
+         << links->size() << '\n';
 }
 
 
@@ -257,11 +306,6 @@ int main() {
                 else
                     cout << "\nLoad a network first.\n";
                 break;
-
-            case 9:
-                running = false;
-                cout << "\nShutting down RouteForge...\n";
-                break;
             case 6:
                 if (networkLoaded){
                     engine.calculateAllRoutes(network);
@@ -322,6 +366,33 @@ int main() {
                 } else {
                     cout << "\nLoad a network first.\n";
                 }
+                break;
+            case 9: {
+                int routerID;
+
+                cout << "Enter router ID to trigger heartbeat: ";
+                cin >> routerID;
+
+                Router* router = network.getRouter(routerID);
+
+                if (router == nullptr) {
+                    cout << "Invalid router ID.\n";
+                    break;
+                }
+
+                failureDetector.sendHeartbeats(router);
+                break;
+            }
+            case 10:
+                if (networkLoaded) {
+                    displayTopologyDatabase(network);
+                } else {
+                    cout << "\nLoad a network first.\n";
+                }
+                break;
+            case 15:
+                running = false;
+                cout << "\nShutting down RouteForge...\n";
                 break;
             default:
                 cout << "\nInvalid command.\n";

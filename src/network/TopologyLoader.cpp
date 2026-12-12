@@ -116,6 +116,7 @@ Network TopologyLoader::loadFromFile(const string& filename) {
             );
         }
     }
+    network.initializeLocalTopologies();
 
     file.close();
 

@@ -2,6 +2,7 @@
 #pragma once
 
 class Router;
+struct Packet;
 
 class Link {
 private:
@@ -22,6 +23,11 @@ public:
     double calculateCost() const;
 
     bool isAvailable() const;
+
+    bool transmitPacket(
+        Router* sender,
+        const Packet& packet
+    );
 
     void breakLink();
     void restoreLink();

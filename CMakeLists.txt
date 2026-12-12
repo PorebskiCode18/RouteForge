@@ -24,6 +24,10 @@ add_executable(main
     src/network/TopologyLoader.cpp
     src/routing/RoutingTable.cpp
     src/routing/RoutingEngine.cpp
+    src/simulation/TopologyDatabase.cpp
+    src/network/Packet.cpp
+    src/network/PacketManager.cpp
+    src/simulation/FailureDetector.cpp
 )
 
 target_include_directories(main PRIVATE include)
@@ -36,6 +40,10 @@ add_executable(routeforge_test
     src/network/TopologyLoader.cpp
     src/routing/RoutingTable.cpp
     src/routing/RoutingEngine.cpp
+    src/simulation/TopologyDatabase.cpp
+    src/network/Packet.cpp
+    src/network/PacketManager.cpp
+    src/simulation/FailureDetector.cpp
 )
 
 target_include_directories(routeforge_test PRIVATE include)
