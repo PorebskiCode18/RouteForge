@@ -7,7 +7,11 @@
 
 class RoutingEngine {
 public:
-    void calculateShortestPaths(
+    void calculateStaticShortestPaths(
+        Router* source,
+        Network& network
+    );
+    void calculateDynamicShortestPaths(
         Router* source,
         Network& network
     );
@@ -18,7 +22,7 @@ public:
     );
 
     void calculateAllRoutes(Network& network);
-
+    void calculateAllDynamicRoutes(Network& network);
     std::vector<Router*> getShortestPath(
         Router* source,
         Router* destination,

@@ -4,5 +4,5 @@ class Router;
 
 class FailureDetector {
 public:
-    void sendHeartbeats(Router* router);
+    bool sendHeartbeats(Router* router, bool verbose = true);
 };

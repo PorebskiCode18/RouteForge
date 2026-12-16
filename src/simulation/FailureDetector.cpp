@@ -10,13 +10,24 @@
 
 using namespace std;
 
-void FailureDetector::sendHeartbeats(Router* router) {
+bool FailureDetector::sendHeartbeats(Router* router, bool verbose) {
     if (router == nullptr) {
-        return;
+        return false;
     }
 
-    cout << "\nStarting heartbeat checks for "
-         << router->getName() << "...\n";
+    auto* previousLinks =
+        router->getTopologyDatabase().getRouterLinks(router->getID());
+
+    vector<TopologyLink> previousTopology;
+
+    if (previousLinks != nullptr) {
+        previousTopology = *previousLinks;
+    }
+
+    if (verbose) {
+        cout << "\nStarting heartbeat checks for "
+             << router->getName() << "...\n";
+    }
 
     vector<TopologyLink> updatedLinks;
 
@@ -31,42 +42,36 @@ void FailureDetector::sendHeartbeats(Router* router) {
             continue;
         }
 
-        cout << "\nChecking neighbor "
-             << neighbor->getName() << "...\n";
+        if (verbose) {
+            cout << "\nChecking neighbor "
+                 << neighbor->getName() << "...\n";
+        }
 
-        // Create a heartbeat request packet.
         Packet request(
             router->getID(),
             neighbor->getID(),
             PacketType::HEARTBEAT_REQUEST
         );
 
-        bool requestDelivered = link->transmitPacket(
-            router,
-            request
-        );
+        router->registerHeartbeatRequest(request.packetID);
 
-        bool responseReceived = false;
+        link->transmitPacket(router, request,verbose);
 
-        if (requestDelivered) {
-            Packet response(
-                neighbor->getID(),
-                router->getID(),
-                PacketType::HEARTBEAT_RESPONSE
-            );
+        bool responseReceived =
+            !router->hasPendingHeartbeatRequest(request.packetID);
 
-            responseReceived = link->transmitPacket(
-                neighbor,
-                response
-            );
+        if (!responseReceived) {
+            router->cancelHeartbeatRequest(request.packetID);
         }
 
-        if (responseReceived) {
-            cout << neighbor->getName()
-                 << " responded successfully.\n";
-        } else {
-            cout << "No response from "
-                 << neighbor->getName() << ".\n";
+        if (verbose) {
+            if (responseReceived) {
+                cout << neighbor->getName()
+                     << " responded successfully.\n";
+            } else {
+                cout << "No response from "
+                     << neighbor->getName() << ".\n";
+            }
         }
 
         updatedLinks.push_back({
@@ -82,5 +87,36 @@ void FailureDetector::sendHeartbeats(Router* router) {
         updatedLinks
     );
 
-    cout << "\nHeartbeat checks completed.\n";
+    bool topologyChanged = false;
+
+    if (previousTopology.size() != updatedLinks.size()) {
+        topologyChanged = true;
+    } else {
+        for (size_t i = 0; i < updatedLinks.size(); i++) {
+            if (previousTopology[i].active != updatedLinks[i].active) {
+                topologyChanged = true;
+                break;
+            }
+        }
+    }
+
+    if (topologyChanged) {
+        if (verbose) {
+            cout << "\nTopology change detected. Generating LSA...\n";
+        }
+
+        LinkStateAdvertisement lsa =
+            router->getRoutingProtocol().generateLSA(router);
+
+        router->broadcastLSA(lsa, verbose);
+    }
+
+    if (verbose) {
+        cout << "Pending heartbeat requests: "
+             << router->getPendingHeartbeatCount() << "\n";
+
+        cout << "\nHeartbeat checks completed.\n";
+    }
+
+    return topologyChanged;
 }

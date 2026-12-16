@@ -4,9 +4,11 @@
 Packet::Packet(
     int source,
     int destination,
-    PacketType packetType
+    PacketType packetType,
+    int responseTo
 )
     : packetID(PacketManager::generatePacketID()),
       sourceID(source),
       destinationID(destination),
-      type(packetType) {}
+      type(packetType),
+      responseToPacketID(responseTo) {}

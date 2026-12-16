@@ -2,13 +2,21 @@
 #include "network/Link.h"
 #include "network/Router.h"
 #include "network/Packet.h"
+
 using namespace std;
 
-Link::Link(int id, Router* a, Router* b, double distance)
+Link::Link(
+    int id,
+    Router* a,
+    Router* b,
+    double distance,
+    double bandwidthMbps
+)
     : linkID(id),
       routerA(a),
       routerB(b),
       distance(distance),
+      bandwidthMbps(bandwidthMbps),
       isActive(true) {}
 
 int Link::getID() const {
@@ -26,9 +34,31 @@ Router* Link::getOtherRouter(Router* router) const {
 
     return nullptr;
 }
+
+double Link::calculateCost() const {
+    return distance;
+}
+
+double Link::getBandwidthMbps() const {
+    return bandwidthMbps;
+}
+
+double Link::getPropagationDelayMs() const {
+    return (distance / 200000.0) * 1000.0;
+}
+
+double Link::calculateTransmissionTimeMs(size_t packetSizeBytes) const {
+    return (packetSizeBytes * 8.0) / (bandwidthMbps * 1000.0);
+}
+
+bool Link::isAvailable() const {
+    return isActive;
+}
+
 bool Link::transmitPacket(
     Router* sender,
-    const Packet& packet
+    const Packet& packet,
+    bool verbose
 ) {
     if (!isActive || sender == nullptr) {
         return false;
@@ -40,15 +70,7 @@ bool Link::transmitPacket(
         return false;
     }
 
-    return receiver->receivePacket(packet);
-}
-
-double Link::calculateCost() const {
-    return distance;
-}
-
-bool Link::isAvailable() const {
-    return isActive;
+    return receiver->receivePacket(packet, this, verbose);
 }
 
 void Link::breakLink() {
@@ -57,4 +79,52 @@ void Link::breakLink() {
 
 void Link::restoreLink() {
     isActive = true;
+}
+
+
+bool Link::isTransmitting(Router* sender) const {
+    if (sender == routerA) {
+        return transmittingFromA;
+    }
+
+    if (sender == routerB) {
+        return transmittingFromB;
+    }
+
+    return false;
+}
+
+bool Link::startTransmission(Router* sender) {
+    if (!isActive || sender == nullptr) {
+        return false;
+    }
+
+    if (sender == routerA) {
+        if (transmittingFromA) {
+            return false;
+        }
+
+        transmittingFromA = true;
+        return true;
+    }
+
+    if (sender == routerB) {
+        if (transmittingFromB) {
+            return false;
+        }
+
+        transmittingFromB = true;
+        return true;
+    }
+
+    return false;
+}
+
+void Link::finishTransmission(Router* sender) {
+    if (sender == routerA) {
+        transmittingFromA = false;
+    }
+    else if (sender == routerB) {
+        transmittingFromB = false;
+    }
 }

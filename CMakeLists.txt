@@ -28,6 +28,9 @@ add_executable(main
     src/network/Packet.cpp
     src/network/PacketManager.cpp
     src/simulation/FailureDetector.cpp
+    src/routing/RoutingProtocol.cpp
+    src/simulation/AutomaticRoutingController.cpp
+    src/simulation/SimulationEngine.cpp
 )
 
 target_include_directories(main PRIVATE include)
@@ -44,6 +47,9 @@ add_executable(routeforge_test
     src/network/Packet.cpp
     src/network/PacketManager.cpp
     src/simulation/FailureDetector.cpp
+    src/routing/RoutingProtocol.cpp
+    src/simulation/AutomaticRoutingController.cpp
+    src/simulation/SimulationEngine.cpp
 )
 
 target_include_directories(routeforge_test PRIVATE include)
