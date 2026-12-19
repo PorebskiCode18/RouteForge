@@ -22,7 +22,7 @@ using namespace std;
 
 void displayMenu(bool automaticMode,bool verboseMode) {
     cout << "\n====================================\n";
-    cout << "          ROUTEFORGE v1.1\n";
+    cout << "          ROUTEFORGE v2.0\n";
     cout << "====================================\n";
 
     cout << "---------- Network Setup -----------\n";
@@ -80,6 +80,11 @@ void displayAboutInfo() {
     cout << "by protocols such as OSPF (Open Shortest Path First).\n";
     cout << "It allows users to observe how network topology changes\n";
     cout << "affect routing decisions and connectivity.\n";
+
+    cout << "The visualization is built on a React base, making use of \n";
+    cout << "a direct websocket connection from back end to front end to \n";
+    cout << "send data with time stamps. This allows for the recreation \n";
+    cout << "of a strong visualization in simulated order. \n";
 
 
     // ROUTING MODES
@@ -225,10 +230,45 @@ void displayAboutInfo() {
     cout << "to demonstrate network congestion, packet delivery,\n";
     cout << "and queue overflow.\n";
 
+        // NETWORK VISUALIZATION
+    cout << "\n[7] NETWORK VISUALIZATION\n";
+    cout << "----------------------------------------------------\n";
+
+    cout << "REAL-TIME GRAPHICAL INTERFACE\n";
+    cout << "RouteForge includes a web-based network visualization\n";
+    cout << "built with React and react-force-graph-2d.\n";
+    cout << "The visualization communicates with the C++ simulation\n";
+    cout << "engine through a WebSocket connection, receiving\n";
+    cout << "timestamped events and simulation data.\n";
+
+    cout << "\nNETWORK TOPOLOGY\n";
+    cout << "- Displays routers as nodes and network connections as links.\n";
+    cout << "- Allows users to inspect individual routers and connections.\n";
+    cout << "- Reflects link activation and failure states.\n";
+
+    cout << "\nLIVE SIMULATION ACTIVITY\n";
+    cout << "- Animates packet movement between routers.\n";
+    cout << "- Displays heartbeat activity and link-state events.\n";
+    cout << "- Visualizes queue activity and congestion through\n";
+    cout << "  link colors and widths.\n";
+    cout << "- Provides configurable visualization layers.\n";
+
+    cout << "\nMONITORING AND ANALYTICS\n";
+    cout << "- Displays packet delivery and drop statistics.\n";
+    cout << "- Tracks traffic loads and transmission latency.\n";
+    cout << "- Provides dedicated Network, Simulation, and\n";
+    cout << "  Statistics dashboard views.\n";
+    cout << "- Includes an event log for reviewing simulation activity.\n";
+
+    cout << "\nBASIC SETUP\n";
+    cout << "- Navigate to the visualization directory.\n";
+    cout << "- Run 'npm run dev' to start the React application.\n";
+    cout << "- Keep the visualization and C++ simulator running\n";
+    cout << "  to receive live simulation updates.\n";
 
 
     // PROJECT SCOPE
-    cout << "\n[7] PROJECT SCOPE AND LIMITATIONS\n";
+    cout << "\n[8] PROJECT SCOPE AND LIMITATIONS\n";
     cout << "----------------------------------------------------\n";
     cout << "- RouteForge is an educational network simulation.\n";
     cout << "- Routing behavior is inspired by link-state protocols.\n";
@@ -237,7 +277,7 @@ void displayAboutInfo() {
     cout << "  OSPF protocol or real-world IP packet forwarding.\n";
     cout << "- Link costs determine the shortest available paths.\n";
 
-    cout << "\n[8] CREDITS\n";
+    cout << "\n[9] CREDITS\n";
     cout << "----------------------------------------------------\n";
     cout << "Developed by: Damian Porebski\n";
     cout << "Email: damianfc37@gmail.com\n";
@@ -246,7 +286,6 @@ void displayAboutInfo() {
     cout << "\n====================================================\n";
     cout << "             END OF ROUTEFORGE GUIDE\n";
     cout << "====================================================\n";
-
 }
 
 void displayNetwork(const Network& network) {
