@@ -4,6 +4,7 @@
 #include <limits>
 #include <exception>
 #include <iomanip>
+#include <mutex>
 
 #include "network/Network.h"
 #include "network/TopologyLoader.h"
@@ -11,14 +12,17 @@
 #include "simulation/FailureDetector.h"
 #include "simulation/AutomaticRoutingController.h"
 #include "simulation/SimulationEngine.h"
-#include <mutex>
+#include "visualization/TopologyExporter.h"
+#include "visualization/VisualizationEventSerializer.h"
+#include "visualization/VisualizationServer.h"
+
 FailureDetector failureDetector;
 
 using namespace std;
 
 void displayMenu(bool automaticMode,bool verboseMode) {
     cout << "\n====================================\n";
-    cout << "          ROUTEFORGE v1.0\n";
+    cout << "          ROUTEFORGE v1.1\n";
     cout << "====================================\n";
 
     cout << "---------- Network Setup -----------\n";
@@ -47,10 +51,12 @@ void displayMenu(bool automaticMode,bool verboseMode) {
     cout << "13. Switch Output Mode ("
         << (verboseMode ? "Verbose" : "Quiet")
         << ")\n";
+    cout << "\n---------- Data Simulation ---------\n";
     cout << "14. Send Message Through Network\n";
     cout << "15. Generate Traffic Load\n";
     cout << "16. Process Pending Traffic\n";
     cout << "17. View Traffic Statistics\n";
+    cout << "\n---------- Project Info ---------\n";
     cout << "\n18. About RouteForge\n";
     cout << "\n19. Exit\n";
     cout << "====================================\n";
@@ -150,6 +156,29 @@ void displayAboutInfo() {
     cout << "   View routing tables to observe how routes change\n";
     cout << "   following network topology updates.\n";
 
+     cout << "7. Send Messages:\n";
+    cout << "   Send individual messages between routers and observe\n";
+    cout << "   how packets are forwarded through the network using\n";
+    cout << "   dynamically calculated routing tables.\n\n";
+
+    cout << "8. Generate Network Traffic:\n";
+    cout << "   Generate multiple packets between selected routers.\n";
+    cout << "   Configure packet count, packet size, and injection\n";
+    cout << "   interval to simulate different traffic conditions.\n\n";
+
+    cout << "9. Process Pending Traffic:\n";
+    cout << "   Advance the discrete-event simulation to process\n";
+    cout << "   packet injections, transmissions, and arrivals.\n\n";
+
+    cout << "10. View Traffic Statistics:\n";
+    cout << "    Review packet delivery rates, dropped packets,\n";
+    cout << "    transmission latency, and total delivered data.\n\n";
+
+    cout << "11. Configure Output Mode:\n";
+    cout << "    Enable Verbose Mode to display detailed packet\n";
+    cout << "    forwarding information, or Quiet Mode to reduce\n";
+    cout << "    console output during traffic simulations.\n";
+
 
     // NETWORKING CONCEPTS
     cout << "\n[5] NETWORKING CONCEPTS\n";
@@ -175,9 +204,31 @@ void displayAboutInfo() {
     cout << "Each router calculates routes using its own local\n";
     cout << "topology database rather than a single centralized table.\n";
 
+    cout << "\n[6] SIMULATION ENGINE\n";
+    cout << "----------------------------------------------------\n";
+
+    cout << "DISCRETE-EVENT SIMULATION\n";
+    cout << "RouteForge uses a discrete-event simulation engine to\n";
+    cout << "manage packet transmission, arrival, and injection.\n";
+
+    cout << "\nSIMULATION CLOCK\n";
+    cout << "A global simulation clock tracks the passage of simulated\n";
+    cout << "time independently of real-world execution time.\n";
+
+    cout << "\nPACKET QUEUEING\n";
+    cout << "Routers maintain independent outgoing interface queues.\n";
+    cout << "Packets are transmitted according to link bandwidth,\n";
+    cout << "propagation delay, and available queue capacity.\n";
+
+    cout << "\nTRAFFIC GENERATION\n";
+    cout << "Multiple traffic loads can be generated and processed\n";
+    cout << "to demonstrate network congestion, packet delivery,\n";
+    cout << "and queue overflow.\n";
+
+
 
     // PROJECT SCOPE
-    cout << "\n[6] PROJECT SCOPE AND LIMITATIONS\n";
+    cout << "\n[7] PROJECT SCOPE AND LIMITATIONS\n";
     cout << "----------------------------------------------------\n";
     cout << "- RouteForge is an educational network simulation.\n";
     cout << "- Routing behavior is inspired by link-state protocols.\n";
@@ -186,7 +237,7 @@ void displayAboutInfo() {
     cout << "  OSPF protocol or real-world IP packet forwarding.\n";
     cout << "- Link costs determine the shortest available paths.\n";
 
-    cout << "\n[7] CREDITS\n";
+    cout << "\n[8] CREDITS\n";
     cout << "----------------------------------------------------\n";
     cout << "Developed by: Damian Porebski\n";
     cout << "Email: damianfc37@gmail.com\n";
@@ -438,6 +489,8 @@ int main() {
     Network network;
     RoutingEngine engine;
     SimulationEngine simulationEngine;
+    VisualizationServer visualizationServer;
+    visualizationServer.start(9002);
     int nextLoadID = 1;
     mutex networkMutex;
 
@@ -484,7 +537,7 @@ int main() {
                 try {
                     Network newNetwork =
                         TopologyLoader::loadFromFile(
-                            "../topologies/" + filename
+                            "../topologies/" + filename,verboseMode
                         );
 
                     {
@@ -498,6 +551,17 @@ int main() {
                         for (const auto& router : network.getRouters()) {
                             router->setSimulationEngine(&simulationEngine);
                         }
+
+                        if (TopologyExporter::saveTopology(
+                                network,
+                                "../visualization/public/topology.json"
+                            )) {
+                            cout << "\nVisualization topology exported successfully!\n";
+                        }
+                        else {
+                            cerr << "\nFailed to export visualization topology.\n";
+                        }
+
                             cout << "\nNetwork loaded successfully!\n";
                         cout << "Routers: "
                             << network.getRouters().size() << '\n';
@@ -578,11 +642,34 @@ int main() {
                         }
                     }
 
+                    
                     if (linkToDeactivate) {
                         linkToDeactivate->breakLink();
+
+                        VisualizationEvent event;
+                        event.type = VisualizationEventType::LINK_FAILED;
+                        event.timestampMs = simulationEngine.getCurrentTime();
+                        event.linkID = linkID;
+                        event.details = "Link deactivated manually";
+
+                        simulationEngine.getVisualizationEvents().publishEvent(event);
+
+                        auto events =
+                            simulationEngine.getVisualizationEvents().consumeEvents();
+
+                        if (!events.empty()) {
+                            nlohmann::json serializedEvents =
+                                VisualizationEventSerializer::serializeEvents(events);
+
+                            visualizationServer.broadcastMessage(serializedEvents.dump());
+
+                            cout << "Link event broadcast to React.\n";
+                        }
+
                         cout << "Link " << linkID
-                             << " deactivated successfully.\n";
-                    } else {
+                            << " deactivated successfully.\n";
+                    }
+                    else {
                         cout << "Invalid Link ID.\n";
                     }
                 } else {
@@ -608,8 +695,29 @@ int main() {
 
                     if (linkToActivate) {
                         linkToActivate->restoreLink();
+
+                        VisualizationEvent event;
+                        event.type = VisualizationEventType::LINK_RESTORED;
+                        event.timestampMs = simulationEngine.getCurrentTime();
+                        event.linkID = linkID;
+                        event.details = "Link restored manually";
+
+                        simulationEngine.getVisualizationEvents().publishEvent(event);
+
+                        auto events =
+                            simulationEngine.getVisualizationEvents().consumeEvents();
+
+                        if (!events.empty()) {
+                            nlohmann::json serializedEvents =
+                                VisualizationEventSerializer::serializeEvents(events);
+
+                            visualizationServer.broadcastMessage(serializedEvents.dump());
+
+                            cout << "Link restoration event broadcast to React.\n";
+                        }
+
                         cout << "Link " << linkID
-                             << " activated successfully.\n";
+                            << " activated successfully.\n";
                     } else {
                         cout << "Invalid Link ID.\n";
                     }
@@ -643,6 +751,16 @@ int main() {
                     }
 
                     failureDetector.sendHeartbeats(router,verboseMode);
+                    // Retrieve and broadcast heartbeat visualization events.
+                    auto events =
+                        simulationEngine.getVisualizationEvents().consumeEvents();
+
+                    if (!events.empty()) {
+                        nlohmann::json serializedEvents =
+                            VisualizationEventSerializer::serializeEvents(events);
+
+                        visualizationServer.broadcastMessage(serializedEvents.dump());
+                    }
                 }
 
                 break;
@@ -826,7 +944,9 @@ int main() {
                     cout << "\nInvalid traffic load configuration.\n";
                     break;
                 }
-
+                nlohmann::json statisticsMessage;
+                nlohmann::json queueStatisticsMessage;
+                bool statisticsReady = false;
                 {
                     lock_guard<mutex> lock(networkMutex);
 
@@ -877,41 +997,104 @@ int main() {
                     cout << "Packet size: " << packetSizeBytes << " bytes\n";
                     cout << "Injection interval: " << intervalMs << " ms\n";
                     cout << "Starting simulation time: " << startTime << " ms\n";
+                    statisticsMessage =
+                        VisualizationEventSerializer::serializeTrafficStatistics(
+                            simulationEngine
+                        );
+                    queueStatisticsMessage =
+                        VisualizationEventSerializer::serializeQueueStatistics(network);
+                    statisticsReady = true;
+                    
                 }
+                if (statisticsReady) {
+                    visualizationServer.broadcastMessage(
+                        statisticsMessage.dump()
+                    );
+                }
+                visualizationServer.broadcastMessage(
+                    queueStatisticsMessage.dump()
+                );
 
                 break;
             }
+            
             case 16: {
                 if (!networkLoaded) {
                     cout << "\nLoad a network first.\n";
                     break;
                 }
 
-                lock_guard<mutex> lock(networkMutex);
+                std::vector<VisualizationEvent> events;
+                std::vector<nlohmann::json> queueSnapshots;
+                nlohmann::json statisticsMessage;
+                
 
-                if (!simulationEngine.hasPendingEvents()) {
-                    cout << "\nNo pending traffic to process.\n";
-                    break;
+                {
+                    lock_guard<mutex> lock(networkMutex);
+
+                    if (!simulationEngine.hasPendingEvents()) {
+                        cout << "\nNo pending traffic to process.\n";
+                        break;
+                    }
+
+                    cout << "\n========== PROCESSING TRAFFIC ==========\n";
+
+                    cout << "Starting simulation time: "
+                        << simulationEngine.getCurrentTime()
+                        << " ms\n";
+
+                    simulationEngine.processEvents(false, [&]() {
+                        queueSnapshots.push_back(
+                            VisualizationEventSerializer::serializeQueueStatistics(network)
+                        );
+
+                    });
+
+                    events =
+                        simulationEngine.getVisualizationEvents().consumeEvents();
+
+                    statisticsMessage =
+                        VisualizationEventSerializer::serializeTrafficStatistics(
+                            simulationEngine
+                        );
+                    
+
+                    cout << "\n========== SIMULATION RESULTS ==========\n";
+
+                    cout << "Simulation completed.\n";
+
+                    cout << "Final simulation time: "
+                        << simulationEngine.getCurrentTime()
+                        << " ms\n";
                 }
 
-                cout << "\n========== PROCESSING TRAFFIC ==========\n";
+                // Broadcast after releasing networkMutex.
+                if (!events.empty()) {
+                    nlohmann::json serializedEvents =
+                        VisualizationEventSerializer::serializeEvents(events);
 
-                cout << "Starting simulation time: "
-                    << simulationEngine.getCurrentTime()
-                    << " ms\n";
+                    visualizationServer.broadcastMessage(
+                        serializedEvents.dump()
+                    );
 
-                simulationEngine.processEvents(false);
+                    cout << "\nBroadcast " << events.size()
+                        << " visualization events to React.\n";
+                }
 
-                cout << "\n========== SIMULATION RESULTS ==========\n";
-
-                cout << "Simulation completed.\n";
-
-                cout << "Final simulation time: "
-                    << simulationEngine.getCurrentTime()
-                    << " ms\n";
+                visualizationServer.broadcastMessage(
+                    statisticsMessage.dump()
+                );
+                // Broadcast queue snapshots after releasing networkMutex.
+                for (const auto& snapshot : queueSnapshots) {
+                    visualizationServer.broadcastMessage(
+                        snapshot.dump()
+                    );
+                }
 
                 break;
             }
+
+
             case 17: {
                 displayTrafficStatistics(simulationEngine);
                 break;
@@ -930,6 +1113,6 @@ int main() {
                 break;
         }
     }
-
+    visualizationServer.stop();
     return 0;
 }

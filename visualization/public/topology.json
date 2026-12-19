@@ -1,0 +1,346 @@
+{
+    "links": [
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 4.0,
+            "id": 1,
+            "source": 1,
+            "target": 2
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 2.0,
+            "id": 2,
+            "source": 1,
+            "target": 3
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 7.0,
+            "id": 3,
+            "source": 1,
+            "target": 4
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 1.0,
+            "id": 4,
+            "source": 2,
+            "target": 3
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 5.0,
+            "id": 5,
+            "source": 2,
+            "target": 5
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 8.0,
+            "id": 6,
+            "source": 2,
+            "target": 6
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 3.0,
+            "id": 7,
+            "source": 3,
+            "target": 4
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 6.0,
+            "id": 8,
+            "source": 3,
+            "target": 6
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 9.0,
+            "id": 9,
+            "source": 3,
+            "target": 7
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 2.0,
+            "id": 10,
+            "source": 4,
+            "target": 5
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 6.0,
+            "id": 11,
+            "source": 4,
+            "target": 8
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 3.0,
+            "id": 12,
+            "source": 5,
+            "target": 6
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 7.0,
+            "id": 13,
+            "source": 5,
+            "target": 9
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 10.0,
+            "id": 14,
+            "source": 5,
+            "target": 10
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 2.0,
+            "id": 15,
+            "source": 6,
+            "target": 7
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 4.0,
+            "id": 16,
+            "source": 6,
+            "target": 9
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 8.0,
+            "id": 17,
+            "source": 6,
+            "target": 11
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 4.0,
+            "id": 18,
+            "source": 7,
+            "target": 8
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 5.0,
+            "id": 19,
+            "source": 7,
+            "target": 11
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 9.0,
+            "id": 20,
+            "source": 7,
+            "target": 12
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 3.0,
+            "id": 21,
+            "source": 8,
+            "target": 9
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 6.0,
+            "id": 22,
+            "source": 8,
+            "target": 12
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 8.0,
+            "id": 23,
+            "source": 8,
+            "target": 13
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 2.0,
+            "id": 24,
+            "source": 9,
+            "target": 10
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 5.0,
+            "id": 25,
+            "source": 9,
+            "target": 13
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 9.0,
+            "id": 26,
+            "source": 9,
+            "target": 14
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 3.0,
+            "id": 27,
+            "source": 10,
+            "target": 11
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 6.0,
+            "id": 28,
+            "source": 10,
+            "target": 14
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 4.0,
+            "id": 29,
+            "source": 11,
+            "target": 12
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 7.0,
+            "id": 30,
+            "source": 11,
+            "target": 15
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 2.0,
+            "id": 31,
+            "source": 12,
+            "target": 13
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 5.0,
+            "id": 32,
+            "source": 12,
+            "target": 15
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 3.0,
+            "id": 33,
+            "source": 13,
+            "target": 14
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 6.0,
+            "id": 34,
+            "source": 13,
+            "target": 15
+        },
+        {
+            "active": true,
+            "bandwidthMbps": 100.0,
+            "distance": 2.0,
+            "id": 35,
+            "source": 14,
+            "target": 15
+        }
+    ],
+    "routers": [
+        {
+            "id": 1,
+            "name": "R1"
+        },
+        {
+            "id": 2,
+            "name": "R2"
+        },
+        {
+            "id": 3,
+            "name": "R3"
+        },
+        {
+            "id": 4,
+            "name": "R4"
+        },
+        {
+            "id": 5,
+            "name": "R5"
+        },
+        {
+            "id": 6,
+            "name": "R6"
+        },
+        {
+            "id": 7,
+            "name": "R7"
+        },
+        {
+            "id": 8,
+            "name": "R8"
+        },
+        {
+            "id": 9,
+            "name": "R9"
+        },
+        {
+            "id": 10,
+            "name": "R10"
+        },
+        {
+            "id": 11,
+            "name": "R11"
+        },
+        {
+            "id": 12,
+            "name": "R12"
+        },
+        {
+            "id": 13,
+            "name": "R13"
+        },
+        {
+            "id": 14,
+            "name": "R14"
+        },
+        {
+            "id": 15,
+            "name": "R15"
+        }
+    ]
+}

@@ -1,6 +1,7 @@
 #include <iostream>
 #include "network/Router.h"
 #include "simulation/SimulationEngine.h"
+#include "visualization/VisualizationEvent.h"
 using namespace std;
 
 Router::Router(int id, const string& name)
@@ -43,6 +44,7 @@ TopologyDatabase& Router::getTopologyDatabase() {
 const TopologyDatabase& Router::getTopologyDatabase() const {
     return topologyDatabase;
 }
+//builds intial local topology database using it's directly connected links
 void Router::initializeLocalTopology() {
     vector<TopologyLink> localLinks;
 
@@ -74,6 +76,7 @@ void Router::initializeLocalTopology() {
         localLinks
     );
 }
+
 bool Router::receivePacket(
     const Packet& packet,
     Link* incomingLink,
@@ -81,14 +84,46 @@ bool Router::receivePacket(
 ) {
         // Handle data messages.
         if (packet.type == PacketType::DATA) {
+                auto publishPacketOutcome = [&](VisualizationEventType type,
+                                                const std::string& details) {
+                    if (simulationEngine == nullptr) {
+                        return;
+                    }
+
+                    // Processing visualization information to send
+                    if (type == VisualizationEventType::PACKET_DELIVERED) {
+                        simulationEngine->recordPacketDelivered(
+                            packet,
+                            simulationEngine->getCurrentTime()
+                        );
+                    }
+                    else if (type == VisualizationEventType::PACKET_DROPPED) {
+                        simulationEngine->recordPacketDropped(packet.loadID);
+                    }
+
+                    VisualizationEvent event;
+
+                    event.type = type;
+                    event.timestampMs = simulationEngine->getCurrentTime();
+                    event.routerID = routerID;
+                    event.sourceRouterID = packet.sourceID;
+                    event.destinationRouterID = packet.destinationID;
+                    event.linkID = incomingLink != nullptr
+                        ? incomingLink->getID()
+                        : -1;
+                    event.packetID = packet.packetID;
+                    event.loadID = packet.loadID;
+                    event.details = details;
+
+                    simulationEngine->getVisualizationEvents().publishEvent(event);
+                };
+
             // Destination reached.
             if (packet.destinationID == routerID) {
-                if (simulationEngine != nullptr) {
-                    simulationEngine->recordPacketDelivered(
-                        packet,
-                        simulationEngine->getCurrentTime()
-                    );
-                }
+                publishPacketOutcome(
+                    VisualizationEventType::PACKET_DELIVERED,
+                    "Packet successfully delivered"
+                );
                 if (verbose){
                     cout << "\n" << routerName
                         << " received message from R"
@@ -102,9 +137,10 @@ bool Router::receivePacket(
 
             // Check hop limit.
             if (packet.hopCount >= packet.maxHops) {
-                if (simulationEngine != nullptr) {
-                    simulationEngine->recordPacketDropped(packet.loadID);
-                }
+                publishPacketOutcome(
+                    VisualizationEventType::PACKET_DROPPED,
+                    "Maximum hop limit reached"
+                );
                 if (verbose) {
                     cout << routerName
                         << " dropped message: maximum hop limit reached.\n";
@@ -120,14 +156,15 @@ bool Router::receivePacket(
                 return false;
             }
 
-            // Find the route.
+            // Find the route for data to take based on destination and known routing table.
             RouteEntry* route =
                 routingTable.getRoute(packet.destinationID);
-
+            //route doesn't exist in routing table
             if (route == nullptr) {
-                if (simulationEngine != nullptr) {
-                    simulationEngine->recordPacketDropped(packet.loadID);
-                }
+                publishPacketOutcome(
+                    VisualizationEventType::PACKET_DROPPED,
+                    "No route to destination"
+                );
                 if (verbose) {
                     cout << routerName
                         << " dropped message: no route to R"
@@ -135,7 +172,7 @@ bool Router::receivePacket(
                 }
                 return false;
             }
-
+            //next router ID based on route
             int nextHopID = route->nextHopID;
 
             // Find the outgoing interface.
@@ -158,11 +195,12 @@ bool Router::receivePacket(
                         << " attempting to forward message to "
                         << neighbor->getName() << "...\n";
                 }
-                // Enqueue the packet instead of transmitting immediately.
+                // Put packet on specific connection queue for sending from router
                 if (!enqueuePacket(link, forwardedPacket)) {
-                    if (simulationEngine != nullptr) {
-                        simulationEngine->recordPacketDropped(packet.loadID);
-                    }
+                    publishPacketOutcome(
+                        VisualizationEventType::PACKET_DROPPED,
+                        "Outgoing queue is full"
+                    );
                     if (verbose) {
                         cout << routerName
                             << " dropped message: outgoing queue is full.\n";
@@ -175,9 +213,10 @@ bool Router::receivePacket(
 
                 return true;
             }
-            if (simulationEngine != nullptr) {
-                simulationEngine->recordPacketDropped(packet.loadID);
-            }
+            publishPacketOutcome(
+                VisualizationEventType::PACKET_DROPPED,
+                "Next hop is unavailable"
+            );
             if (verbose) {
                 cout << routerName
                     << " dropped message: next hop R"
@@ -187,9 +226,9 @@ bool Router::receivePacket(
         }
 
 
-    if (packet.destinationID != routerID) {
-        return false;
-    }
+        if (packet.destinationID != routerID) {
+            return false;
+        }
 
     if (packet.type == PacketType::HEARTBEAT_REQUEST) {
         if (verbose) {
@@ -206,6 +245,18 @@ bool Router::receivePacket(
             sender->getID() != packet.sourceID) {
             return false;
         }
+        if (simulationEngine != nullptr) {
+            VisualizationEvent event;
+
+            event.type = VisualizationEventType::HEARTBEAT_SENT;
+            event.timestampMs = simulationEngine->getCurrentTime();
+            event.sourceRouterID = packet.sourceID;
+            event.destinationRouterID = routerID;
+            event.packetID = packet.packetID;
+            event.details = "Heartbeat request";
+
+            simulationEngine->getVisualizationEvents().publishEvent(event);
+        }
 
         Packet response(
             routerID,
@@ -213,11 +264,24 @@ bool Router::receivePacket(
             PacketType::HEARTBEAT_RESPONSE,
             packet.packetID
         );
+        if (simulationEngine != nullptr) {
+            VisualizationEvent event;
 
+            event.type = VisualizationEventType::HEARTBEAT_SENT;
+            event.timestampMs = simulationEngine->getCurrentTime();
+            event.sourceRouterID = routerID;
+            event.destinationRouterID = packet.sourceID;
+            event.packetID = response.packetID;
+            event.details = "Heartbeat response";
+
+            simulationEngine->getVisualizationEvents().publishEvent(event);
+        }
+        //sends response back to router
         return incomingLink->transmitPacket(this, response, verbose);
     }
-
+    //process receiving response by updating table
     if (packet.type == PacketType::HEARTBEAT_RESPONSE) {
+        //search and remove router from pending response list
         auto it = pendingHeartbeatRequests.find(
             packet.responseToPacketID
         );
@@ -242,15 +306,17 @@ bool Router::receivePacket(
     }
 
     if (packet.type == PacketType::LINK_STATE_ADVERTISEMENT) {
-
+        // Ignore duplicate LSAs.
         if (!routingProtocol.isNewAdvertisement(packet.lsa)) {
             if (verbose) {
                 cout << routerName
                     << " discarded duplicate LSA from R"
                     << packet.lsa.advertisingRouterID << ".\n";
             }
+
             return true;
         }
+
         if (verbose) {
             cout << routerName
                 << " received new LSA from R"
@@ -258,13 +324,52 @@ bool Router::receivePacket(
                 << " (sequence "
                 << packet.lsa.sequenceNumber << ").\n";
         }
-        
+
+        // Publish LSA reception event for visualization.
+        if (simulationEngine != nullptr) {
+
+            Router* sender = incomingLink != nullptr
+                ? incomingLink->getOtherRouter(this)
+                : nullptr;
+
+            if (sender != nullptr) {
+
+                VisualizationEvent event;
+
+                event.type = VisualizationEventType::LSA_RECEIVED;
+                event.timestampMs = simulationEngine->getCurrentTime();
+
+                // Router that received the LSA.
+                event.routerID = routerID;
+                event.destinationRouterID = routerID;
+
+                // Immediate router that forwarded the LSA.
+                event.sourceRouterID = sender->getID();
+
+                event.packetID = packet.packetID;
+
+                event.details =
+                    "LSA from R" +
+                    std::to_string(packet.lsa.advertisingRouterID) +
+                    " received via R" +
+                    std::to_string(sender->getID()) +
+                    " (sequence " +
+                    std::to_string(packet.lsa.sequenceNumber) +
+                    ")";
+
+                simulationEngine->getVisualizationEvents().publishEvent(event);
+            }
+        }
+
+        // Update this router's local topology database.
         topologyDatabase.updateRouterLinks(
             packet.lsa.advertisingRouterID,
             packet.lsa.links
         );
 
+        // Flood the LSA to all neighbors except the incoming link.
         for (Link* link : connections) {
+
             if (link == nullptr || link == incomingLink) {
                 continue;
             }
@@ -286,6 +391,7 @@ bool Router::receivePacket(
         return true;
     }
 
+
     return true;
 }
 void Router::cancelHeartbeatRequest(int packetID) {
@@ -305,6 +411,7 @@ void Router::registerHeartbeatRequest(int packetID) {
 RoutingProtocol& Router::getRoutingProtocol() {
     return routingProtocol;
 }
+//send out initial LSA to every router connected
 void Router::broadcastLSA(
     const LinkStateAdvertisement& lsa,
     bool verbose
@@ -375,13 +482,14 @@ bool Router::sendMessage(
     // The source router will enqueue the packet.
     return receivePacket(packet, nullptr, true);
 }
-
+//Queue for packets exiting router from a connection, each connection has
+//its own queue
 bool Router::enqueuePacket(Link* link, const Packet& packet) {
     for (InterfaceQueue& interfaceQueue : interfaceQueues) {
         if (interfaceQueue.link != link) {
             continue;
         }
-
+        //check if theres data space on queue
         if (packet.sizeBytes >
             interfaceQueue.maxCapacityBytes -
             interfaceQueue.currentSizeBytes) {
@@ -389,7 +497,7 @@ bool Router::enqueuePacket(Link* link, const Packet& packet) {
             interfaceQueue.droppedPackets++;
             return false;
         }
-
+        // if there is space push onto queue and update queue size
         interfaceQueue.packets.push(packet);
 
         interfaceQueue.currentSizeBytes += packet.sizeBytes;
@@ -399,6 +507,7 @@ bool Router::enqueuePacket(Link* link, const Packet& packet) {
 
     return false;
 }
+//process top packet on queue and remove packet from queue
 bool Router::dequeuePacket(Link* link, Packet& packet) {
     for (InterfaceQueue& interfaceQueue : interfaceQueues) {
         if (interfaceQueue.link != link ||
@@ -441,6 +550,15 @@ size_t Router::getDroppedPacketCount(Link* link) const {
     for (const InterfaceQueue& interfaceQueue : interfaceQueues) {
         if (interfaceQueue.link == link) {
             return interfaceQueue.droppedPackets;
+        }
+    }
+
+    return 0;
+}
+size_t Router::getQueueCapacity(Link* link) const {
+    for (const InterfaceQueue& interfaceQueue : interfaceQueues) {
+        if (interfaceQueue.link == link) {
+            return interfaceQueue.maxCapacityBytes;
         }
     }
 

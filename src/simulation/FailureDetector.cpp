@@ -14,7 +14,7 @@ bool FailureDetector::sendHeartbeats(Router* router, bool verbose) {
     if (router == nullptr) {
         return false;
     }
-
+    //stores link states before heartbeat check
     auto* previousLinks =
         router->getTopologyDatabase().getRouterLinks(router->getID());
 
@@ -28,7 +28,7 @@ bool FailureDetector::sendHeartbeats(Router* router, bool verbose) {
         cout << "\nStarting heartbeat checks for "
              << router->getName() << "...\n";
     }
-
+    //stores updated link information to compare with the previous information
     vector<TopologyLink> updatedLinks;
 
     for (Link* link : router->getConnections()) {
@@ -53,6 +53,14 @@ bool FailureDetector::sendHeartbeats(Router* router, bool verbose) {
             PacketType::HEARTBEAT_REQUEST
         );
 
+        //registers and sends out request and then checks if a response was
+        //received
+        //NOTE: currently the time system only works for sending data
+        //packets and LSA's and heartbeat checks are currently synchronous
+        //(completed in the same function chain).
+        //This would be something I hope to change in future updates by
+        //adding a timeout timer than waits a certain amount of time for a
+        //response before deeming a link down.
         router->registerHeartbeatRequest(request.packetID);
 
         link->transmitPacket(router, request,verbose);
@@ -86,7 +94,8 @@ bool FailureDetector::sendHeartbeats(Router* router, bool verbose) {
         router->getID(),
         updatedLinks
     );
-
+    //checks if the topology was changed in any way and sends LSAs if
+    //changed, accordingly
     bool topologyChanged = false;
 
     if (previousTopology.size() != updatedLinks.size()) {

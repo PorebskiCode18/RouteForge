@@ -2,11 +2,13 @@
 #pragma once
 
 #include "network/Packet.h"
+#include "visualization/VisualizationEventManager.h"
 
 #include <cstdint>
 #include <queue>
 #include <vector>
 #include <unordered_map>
+#include <functional>
 
 class Router;
 class Link;
@@ -58,6 +60,7 @@ struct TrafficStatistics {
 
 class SimulationEngine {
 private:
+    VisualizationEventManager visualizationEvents;
     double currentTime = 0.0;
     std::uint64_t nextEventID = 1;
 
@@ -75,7 +78,7 @@ public:
     void scheduleEvent(SimulationEvent event);
 
     bool processNextEvent(SimulationEvent& event);
-    void processEvents(bool verbose = true);
+    void processEvents(bool verbose = true,const std::function<void()>& onEventProcessed = {});
     bool hasPendingEvents() const;
 
     void clear();
@@ -97,4 +100,6 @@ public:
 
     void recordPacketDropped(int loadID);
     const std::unordered_map<int, TrafficStatistics>& getTrafficStatistics() const;
+    VisualizationEventManager& getVisualizationEvents();
+    
 };

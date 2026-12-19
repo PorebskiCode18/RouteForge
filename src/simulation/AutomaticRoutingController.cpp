@@ -10,6 +10,11 @@
 
 using namespace std;
 
+//this file holds the clock that runs the time based automatic routing
+//system which sends out heartbeat checks. Uses seperate threads to run tasks
+//concurrently.
+
+
 AutomaticRoutingController::AutomaticRoutingController(
     Network& network,
     RoutingEngine& engine,
@@ -60,14 +65,15 @@ void AutomaticRoutingController::run() {
     while (!stopRequested) {
         {
             lock_guard<mutex> lock(networkMutex);
-
+            //keeps track if anything from the topology has changed
             bool topologyChanged = false;
 
             for (const auto& router : network.getRouters()) {
                 if (stopRequested) {
                     break;
                 }
-
+                //send out heartbeat checks that verify physical
+                //connections and populate a router system with updated information
                 bool changed =
                     failureDetector.sendHeartbeats(
                         router.get(),
@@ -78,12 +84,13 @@ void AutomaticRoutingController::run() {
                     topologyChanged = true;
                 }
             }
-
+            //if something has changed, run program that recalculates all
+            //routes
             if (topologyChanged) {
                 engine.calculateAllDynamicRoutes(network);
             }
         }
-
+        //waits a certain amount of time for next check
         this_thread::sleep_for(checkInterval);
     }
 }

@@ -9,8 +9,8 @@ Link::Link(
     int id,
     Router* a,
     Router* b,
-    double distance,
-    double bandwidthMbps
+    double distance, //link cost
+    double bandwidthMbps //how much data can be pushed a second
 )
     : linkID(id),
       routerA(a),
@@ -43,6 +43,7 @@ double Link::getBandwidthMbps() const {
     return bandwidthMbps;
 }
 
+//how long it takes for data to travel over a link
 double Link::getPropagationDelayMs() const {
     return (distance / 200000.0) * 1000.0;
 }
@@ -80,7 +81,6 @@ void Link::breakLink() {
 void Link::restoreLink() {
     isActive = true;
 }
-
 
 bool Link::isTransmitting(Router* sender) const {
     if (sender == routerA) {
@@ -127,4 +127,15 @@ void Link::finishTransmission(Router* sender) {
     else if (sender == routerB) {
         transmittingFromB = false;
     }
+}
+Router* Link::getRouterA() const {
+    return routerA;
+}
+
+Router* Link::getRouterB() const {
+    return routerB;
+}
+
+double Link::getDistance() const {
+    return distance;
 }

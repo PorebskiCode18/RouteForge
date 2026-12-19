@@ -30,6 +30,9 @@ public:
     int getID() const;
 
     Router* getOtherRouter(Router* router) const;
+    Router* getRouterA() const;
+    Router* getRouterB() const;
+    double getDistance() const;
 
     double calculateCost() const;
 
@@ -53,5 +56,6 @@ public:
 
     void breakLink();
     void restoreLink();
+    
 
 };

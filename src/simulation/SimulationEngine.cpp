@@ -1,6 +1,11 @@
 #include "network/Router.h"
 #include "network/Link.h"
 #include "simulation/SimulationEngine.h"
+#include <functional>
+
+//this whole file stores the timeline of events that happened in route
+//forge so that when the data is sent out to the front end visualization in
+//react, the events can happen in order at a speed that visible.
 
 double SimulationEngine::getCurrentTime() const {
     return currentTime;
@@ -16,8 +21,6 @@ void SimulationEngine::scheduleEvent(SimulationEvent event) {
     events.push(event);
 }
 
-
-
 bool SimulationEngine::processNextEvent(SimulationEvent& event) {
     while (!events.empty()) {
         event = events.top();
@@ -25,10 +28,41 @@ bool SimulationEngine::processNextEvent(SimulationEvent& event) {
 
         currentTime = event.timestamp;
 
-        // Only return packet arrivals to the caller.
-        // Return packet injections and arrivals to the caller.
-        if (event.type == SimulationEventType::PACKET_INJECTION ||
-            event.type == SimulationEventType::PACKET_ARRIVAL) {
+        // Handle packet injection.
+        if (event.type == SimulationEventType::PACKET_INJECTION) {
+
+            if (event.sender == nullptr) {
+                continue;
+            }
+
+            VisualizationEvent visualizationEvent;
+
+            visualizationEvent.type =
+                VisualizationEventType::PACKET_INJECTED;
+
+            visualizationEvent.timestampMs = currentTime;
+            visualizationEvent.routerID = event.sender->getID();
+            visualizationEvent.sourceRouterID = event.sender->getID();
+
+            // The packet's intended final destination.
+            visualizationEvent.destinationRouterID =
+                event.packet.destinationID;
+
+            visualizationEvent.finalDestinationRouterID =
+                event.packet.destinationID;
+
+            visualizationEvent.packetID = event.packet.packetID;
+            visualizationEvent.loadID = event.packet.loadID;
+
+            visualizationEvent.details = "Packet injected into network";
+
+            visualizationEvents.publishEvent(visualizationEvent);
+
+            return true;
+        }
+
+        // Return packet arrivals to the caller.
+        if (event.type == SimulationEventType::PACKET_ARRIVAL) {
             return true;
         }
 
@@ -66,8 +100,6 @@ bool SimulationEngine::processNextEvent(SimulationEvent& event) {
     return false;
 }
 
-
-
 bool SimulationEngine::hasPendingEvents() const {
     return !events.empty();
 }
@@ -78,6 +110,7 @@ void SimulationEngine::clear() {
     currentTime = 0.0;
     nextEventID = 1;
 }
+
 
 bool SimulationEngine::startNextTransmission(
     Router* sender,
@@ -108,6 +141,25 @@ bool SimulationEngine::startNextTransmission(
         return false;
     }
 
+    // Publish visualization event when transmission begins.
+    VisualizationEvent visualizationEvent;
+
+    visualizationEvent.type =
+        VisualizationEventType::PACKET_TRANSMITTED;
+
+    visualizationEvent.timestampMs = currentTime;
+    visualizationEvent.routerID = sender->getID();
+    visualizationEvent.sourceRouterID = sender->getID();
+    visualizationEvent.destinationRouterID = receiver->getID();
+    visualizationEvent.finalDestinationRouterID = packet.destinationID;
+    visualizationEvent.linkID = link->getID();
+    visualizationEvent.packetID = packet.packetID;
+    visualizationEvent.loadID = packet.loadID;
+
+    visualizationEvent.details = "Packet transmission started";
+
+    visualizationEvents.publishEvent(visualizationEvent);
+
     double transmissionTime =
         link->calculateTransmissionTimeMs(packet.sizeBytes);
 
@@ -124,6 +176,7 @@ bool SimulationEngine::startNextTransmission(
 
     return true;
 }
+
 
 void SimulationEngine::handleEvent(const SimulationEvent& event) {
     if (event.type == SimulationEventType::TRANSMISSION_COMPLETE) {
@@ -150,7 +203,8 @@ void SimulationEngine::handleEvent(const SimulationEvent& event) {
     }
 }
 
-void SimulationEngine::processEvents(bool verbose) {
+
+void SimulationEngine::processEvents(bool verbose,const std::function<void()>& onEventProcessed) {
     SimulationEvent event;
 
     while (processNextEvent(event)) {
@@ -160,30 +214,65 @@ void SimulationEngine::processEvents(bool verbose) {
             if (event.sender == nullptr) {
                 continue;
             }
+
             recordPacketInjected(event.packet.loadID);
+
             event.sender->receivePacket(
                 event.packet,
                 nullptr,
                 verbose
             );
+            // Capture the queue state after packet injection.
+            if (onEventProcessed) {
+                onEventProcessed();
+            }
 
             continue;
         }
 
         // A packet has arrived at its next router.
         if (event.type == SimulationEventType::PACKET_ARRIVAL) {
-            if (event.receiver == nullptr) {
+            if (
+                event.receiver == nullptr ||
+                event.sender == nullptr ||
+                event.link == nullptr
+            ) {
                 continue;
             }
+
+            // Publish visualization event.
+            VisualizationEvent visualizationEvent;
+
+            visualizationEvent.type =
+                VisualizationEventType::PACKET_ARRIVED;
+
+            visualizationEvent.timestampMs = currentTime;
+            visualizationEvent.routerID = event.receiver->getID();
+            visualizationEvent.sourceRouterID = event.sender->getID();
+            visualizationEvent.destinationRouterID = event.receiver->getID();
+            visualizationEvent.finalDestinationRouterID =
+                event.packet.destinationID;
+            visualizationEvent.linkID = event.link->getID();
+            visualizationEvent.packetID = event.packet.packetID;
+            visualizationEvent.loadID = event.packet.loadID;
+
+            visualizationEvent.details = "Packet arrived at router";
+
+            visualizationEvents.publishEvent(visualizationEvent);
 
             event.receiver->receivePacket(
                 event.packet,
                 event.link,
                 verbose
             );
+            // Capture the queue state after packet arrival.
+            if (onEventProcessed) {
+                onEventProcessed();
+            }
         }
     }
 }
+
 
 
 bool SimulationEngine::schedulePacket(
@@ -205,11 +294,14 @@ bool SimulationEngine::schedulePacket(
     event.packet.creationTime = timestamp;
 
     scheduleEvent(event);
+
     if (packet.loadID >= 0) {
         trafficStatistics[packet.loadID].packetsScheduled++;
     }
+
     return true;
 }
+
 
 void SimulationEngine::recordPacketInjected(int loadID) {
     if (loadID < 0) return;
@@ -243,4 +335,7 @@ void SimulationEngine::recordPacketDropped(int loadID) {
 const std::unordered_map<int, TrafficStatistics>&
 SimulationEngine::getTrafficStatistics() const {
     return trafficStatistics;
+}
+VisualizationEventManager& SimulationEngine::getVisualizationEvents() {
+    return visualizationEvents;
 }

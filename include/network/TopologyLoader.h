@@ -6,5 +6,5 @@
 
 class TopologyLoader {
 public:
-    static Network loadFromFile(const std::string& filename);
+    static Network loadFromFile(const std::string& filename, bool verbose);
 };

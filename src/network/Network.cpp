@@ -55,8 +55,9 @@ const vector<unique_ptr<Link>>&
 Network::getLinks() const {
     return links;
 }
-void Network::initializeLocalTopologies() {
-
+//intializing local topologies that store router's knowledge and
+//distributes it across the network
+void Network::initializeLocalTopologies(bool verbose) {
     // Step 1: Every router records its directly connected links.
     for (const auto& router : routers) {
         router->initializeLocalTopology();
@@ -64,13 +65,12 @@ void Network::initializeLocalTopologies() {
 
     // Step 2: Every router originates its initial LSA.
     for (const auto& router : routers) {
-
         LinkStateAdvertisement lsa =
             router->getRoutingProtocol().generateLSA(
                 router.get()
             );
 
         // Step 3: Flood the LSA throughout the network.
-        router->broadcastLSA(lsa);
+        router->broadcastLSA(lsa,verbose);
     }
 }

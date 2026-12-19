@@ -9,7 +9,7 @@
 #include <unordered_set>
 using namespace std;
 
-Network TopologyLoader::loadFromFile(const string& filename) {
+Network TopologyLoader::loadFromFile(const string& filename,bool verbose) {
     ifstream file(filename);
 
     if (!file.is_open()) {
@@ -116,7 +116,7 @@ Network TopologyLoader::loadFromFile(const string& filename) {
             );
         }
     }
-    network.initializeLocalTopologies();
+    network.initializeLocalTopologies(verbose);
 
     file.close();
 

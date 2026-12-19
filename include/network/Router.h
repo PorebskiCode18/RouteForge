@@ -79,6 +79,8 @@ public:
 
     size_t getDroppedPacketCount(Link* link) const;
 
+    size_t getQueueCapacity(Link* link) const;
+
     bool setQueueCapacity(Link* link, size_t capacityBytes);
     void setSimulationEngine(SimulationEngine* engine);
 };

@@ -1,7 +1,8 @@
 #include "routing/RoutingProtocol.h"
 
 #include "network/Router.h"
-
+//generates LSAs which send out updated information a router learned about
+//links from a heartbeat check
 LinkStateAdvertisement RoutingProtocol::generateLSA(Router* router) {
     if (router == nullptr) {
         return {};
@@ -26,6 +27,7 @@ LinkStateAdvertisement RoutingProtocol::generateLSA(Router* router) {
     return lsa;
 }
 
+//verifies that the LSA is not a duplicate update
 bool RoutingProtocol::isNewAdvertisement(
     const LinkStateAdvertisement& lsa
 ) {

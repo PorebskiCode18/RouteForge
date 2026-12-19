@@ -13,6 +13,8 @@ using namespace std;
 // from the source router to all other routers in the network. 
 // It then updates the routing table of the source router with the
 // calculated routes.
+
+//Regular implementation of Dijkstra's algorithm from example.
 void RoutingEngine::calculateStaticShortestPaths(
     Router* source,
     Network& network
@@ -105,7 +107,6 @@ void RoutingEngine::calculateStaticShortestPaths(
             continue;
         }
 
-        // Skip unreachable destinations
         if (distances[destinationID] == INF) {
             continue;
         }
@@ -245,7 +246,6 @@ void RoutingEngine::calculateDynamicShortestPaths(
 
             double newDistance = currentDistance + cost;
 
-            // Relaxation.
             if (newDistance < distances[neighborID]) {
 
                 distances[neighborID] = newDistance;
@@ -268,7 +268,6 @@ void RoutingEngine::calculateDynamicShortestPaths(
             continue;
         }
 
-        // Skip unreachable destinations.
         if (distances[destinationID] == INF) {
             continue;
         }
@@ -323,6 +322,7 @@ void RoutingEngine::calculateAllDynamicRoutes(Network& network) {
         calculateDynamicShortestPaths(router.get(), network);
     }
 }
+//uses routing table to get the shortest path between two routers
 vector<Router*> RoutingEngine::getShortestPath(
     Router* source,
     Router* destination,
